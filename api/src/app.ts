@@ -1,24 +1,33 @@
 import express from "express";
 import cors from "cors";
+import AppError from "./utils/AppError.js";
+import errorHandler from "./middlewares/error.middleware.js";
+import { env } from "./config/env.js";
 
 const app = express();
 
-// Middlewares
 app.use(
   cors({
-    origin: "http://localhost:8000",
+    origin: env.CLIENT_URL,
     credentials: true,
   }),
 );
 
 app.use(express.json());
 
-// Test route
 app.get("/", (_req, res) => {
   res.status(200).json({
     success: true,
-    message: "EcoCycle Backend is working!",
+    message: "Welcome to EcoCycle API!",
   });
 });
+
+// Handle unknown routes
+app.use((_req, _res, next) => {
+  next(new AppError("API route not found", 404));
+});
+
+// Centralized error handler (must be last)
+app.use(errorHandler);
 
 export default app;
