@@ -1,0 +1,28 @@
+
+{
+  "name": "ecocycle",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Smart Waste Collection & Recycling Platform",
+  "main": "index.js",
+  "scripts": {
+    "dev": "concurrently -n WEB,API -c blue,green \"npm --prefix web run dev\" \"npm --prefix api run dev\"",
+    "dev:web": "npm --prefix web run dev",
+    "dev:api": "npm --prefix api run dev"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ahmedZubaer911/EcoCycle.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/ahmedZubaer911/EcoCycle/issues"
+  },
+  "homepage": "https://github.com/ahmedZubaer911/EcoCycle#readme",
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
