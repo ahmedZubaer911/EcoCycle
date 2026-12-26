@@ -1,0 +1,37 @@
+import type { RequestHandler } from "express";
+import { fromNodeHeaders } from "better-auth/node";
+import { createOperatorSchema } from "./user.validation.js";
+import userService from "./user.service.js";
+import AppError from "../../utils/AppError.js";
+
+export const createOperatorController: RequestHandler = async (
+  req,
+  res,
+  next,
+) => {
+  try {
+    const validation = createOperatorSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      next(
+        new AppError(
+          validation.error.issues.map((issue) => issue.message).join(", "),
+          400,
+        ),
+      );
+      return;
+    }
+
+    const headers = fromNodeHeaders(req.headers);
+
+    const operator = await userService.createOperator(validation.data, headers);
+
+    res.status(201).json({
+      success: true,
+      message: "Operator account created successfully",
+      data: operator,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
