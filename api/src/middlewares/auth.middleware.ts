@@ -1,8 +1,8 @@
 import type { RequestHandler } from "express";
 import { createRemoteJWKSet, jwtVerify } from "jose";
-
 import { env } from "../config/env.js";
 import AppError from "../utils/AppError.js";
+import { ALL_USER_ROLES, type UserRole } from "../constants/roles.js";
 
 const JWKS = createRemoteJWKSet(new URL("/api/auth/jwks", env.BETTER_AUTH_URL));
 
@@ -29,8 +29,16 @@ const authMiddleware: RequestHandler = async (req, _res, next) => {
       throw new AppError("Invalid authentication token", 401);
     }
 
+    if (
+      typeof payload.role !== "string" ||
+      !ALL_USER_ROLES.includes(payload.role as UserRole)
+    ) {
+      throw new AppError("Invalid or missing user role", 403);
+    }
+
     req.authUser = {
       id: payload.sub,
+      role: payload.role as UserRole,
       claims: payload,
     };
 
