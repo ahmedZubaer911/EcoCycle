@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { FiSun, FiMoon } from "react-icons/fi";
 
@@ -44,39 +45,14 @@ export default function Navbar() {
           onClick={() => setIsMenuOpen(false)}
           className="flex items-center gap-2.5"
         >
-          <svg
-            width="38"
-            height="38"
-            viewBox="0 0 40 40"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-          >
-            <circle cx="20" cy="20" r="19" fill="#15803D" />
-
-            <path
-              d="M11 22C11 14 17 9 27 10C27 19 22 25 14 25"
-              stroke="white"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-
-            <path
-              d="M13 30C17 24 21 20 27 16"
-              stroke="white"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-
-            <path
-              d="M26 10L27 16L32 13"
-              stroke="white"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <Image
+            src="/images/ecocycle-logo.jpeg"
+            alt="EcoCycle Logo"
+            width={48}
+            height={48}
+            className="h-11 w-11 rounded-full object-cover"
+            priority
+          />
 
           <span className="text-2xl font-bold tracking-tight">
             Eco<span className="text-green-600">Cycle</span>

@@ -8,7 +8,7 @@ import {
   FiMapPin,
   FiTruck,
 } from "react-icons/fi";
-import { GiRecycle } from "react-icons/gi";
+import { FaRecycle } from "react-icons/fa";
 import { motion, useReducedMotion } from "motion/react";
 
 export default function Hero() {
@@ -46,7 +46,7 @@ export default function Hero() {
             transition={transition}
             className="inline-flex items-center gap-2 rounded-full border border-green-200 bg-green-100/70 px-4 py-2 text-sm font-semibold text-green-800 dark:border-green-800 dark:bg-green-950 dark:text-green-300"
           >
-            <GiRecycle size={17} />
+            <FaRecycle size={17} />
             Smart Waste Management Platform
           </motion.div>
 
@@ -174,7 +174,7 @@ export default function Hero() {
               </div>
 
               <div className="rounded-2xl bg-green-100 p-3 text-green-700 dark:bg-green-950 dark:text-green-400">
-                <GiRecycle size={28} />
+                <FaRecycle size={28} />
               </div>
             </div>
 
@@ -251,7 +251,7 @@ export default function Hero() {
 
             {/* Bottom Highlight */}
             <div className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-green-700 px-4 py-3 text-sm font-semibold text-white dark:bg-green-600">
-              <GiRecycle size={18} />
+              <FaRecycle size={18} />
               Small Actions. Big Impact.
             </div>
           </div>
@@ -273,7 +273,7 @@ export default function Hero() {
             }}
             className="absolute -right-4 -top-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-green-600 text-white shadow-xl sm:-right-6"
           >
-            <GiRecycle size={32} />
+            <FaRecycle size={32} />
           </motion.div>
 
           {/* Bottom Floating Badge */}
