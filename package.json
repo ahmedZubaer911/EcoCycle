@@ -1,4 +1,3 @@
-
 {
   "name": "ecocycle",
   "version": "1.0.0",
@@ -24,5 +23,8 @@
   "homepage": "https://github.com/ahmedZubaer911/EcoCycle#readme",
   "devDependencies": {
     "concurrently": "^10.1.0"
+  },
+  "dependencies": {
+    "react-icons": "^5.7.0"
   }
 }
