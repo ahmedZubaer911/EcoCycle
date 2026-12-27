@@ -8,7 +8,7 @@ import { FiSun, FiMoon } from "react-icons/fi";
 const navLinks = [
   { name: "Home", href: "/" },
   { name: "Services", href: "/services" },
-  { name: "Categories", href: "/categories" },
+  { name: "Categories", href: "/waste-categories" },
   { name: "Contact", href: "/contact" },
   { name: "About", href: "#about" },
 ];
