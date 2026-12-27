@@ -54,7 +54,7 @@ export default function About() {
   return (
     <section
       id="about"
-      className="overflow-hidden bg-white px-6 py-20 dark:bg-gray-950 md:px-12 lg:px-20 lg:py-28"
+      className="scroll-mt-24 overflow-hidden bg-white px-6 py-20 dark:bg-gray-950 md:px-12 lg:px-20 lg:py-28"
     >
       <div className="mx-auto grid max-w-7xl items-center gap-16 lg:grid-cols-2">
         {/* Left: Illustration */}
@@ -213,7 +213,7 @@ export default function About() {
             className="mx-auto mt-10 flex w-full justify-center"
           >
             <Link
-              href="/about"
+              href="/#about"
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-600 px-6 py-3 font-semibold text-white transition-all hover:bg-green-700 hover:shadow-lg hover:shadow-green-600/20"
             >
               Learn More

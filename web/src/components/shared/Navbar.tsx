@@ -7,9 +7,10 @@ import { FiSun, FiMoon } from "react-icons/fi";
 
 const navLinks = [
   { name: "Home", href: "/" },
-  { name: "About", href: "/about" },
   { name: "Services", href: "/services" },
+  { name: "Categories", href: "/categories" },
   { name: "Contact", href: "/contact" },
+  { name: "About", href: "#about" },
 ];
 
 export default function Navbar() {
@@ -64,7 +65,8 @@ export default function Navbar() {
           {navLinks.map((link) => (
             <Link
               key={link.name}
-              href={link.href}
+              href={link.name === "About" ? "/#about" : link.href}
+              onClick={() => setIsMenuOpen(false)}
               className="font-medium text-foreground/70 transition hover:text-green-600"
             >
               {link.name}
@@ -132,9 +134,9 @@ export default function Navbar() {
             {navLinks.map((link) => (
               <Link
                 key={link.name}
-                href={link.href}
+                href={link.name === "About" ? "/#about" : link.href}
                 onClick={() => setIsMenuOpen(false)}
-                className="font-medium text-foreground/80 hover:text-green-600"
+                className="font-medium text-foreground/70 transition hover:text-green-600"
               >
                 {link.name}
               </Link>
