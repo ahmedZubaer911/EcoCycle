@@ -1,4 +1,5 @@
 import About from "@/components/home/About";
+import DynamicCategories from "@/components/home/DynamicCategories";
 import Hero from "@/components/home/Hero";
 
 export default function Home() {
@@ -6,6 +7,7 @@ export default function Home() {
     <main>
       <Hero />
       <About />
+      <DynamicCategories />
     </main>
   );
 }
