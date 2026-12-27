@@ -2,6 +2,7 @@ import About from "@/components/home/About";
 import DynamicCategories from "@/components/home/DynamicCategories";
 import Hero from "@/components/home/Hero";
 import HowItWorks from "@/components/home/HowItWorks";
+import RecyclingAwareness from "@/components/home/RecyclingAwareness";
 import WhyChooseUs from "@/components/home/WhyChooseUs";
 
 export default function Home() {
@@ -12,6 +13,7 @@ export default function Home() {
       <DynamicCategories />
       <WhyChooseUs />
       <HowItWorks />
+      <RecyclingAwareness />
     </main>
   );
 }
