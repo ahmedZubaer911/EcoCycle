@@ -5,6 +5,7 @@ import type {
   UpdateServiceAreaInput,
 } from "./service-area.validation.js";
 import AppError from "../../utils/AppError.js";
+import CollectionRequest from "../collection-requests/collection-request.model.js";
 
 const createServiceArea = async (input: CreateServiceAreaInput) => {
   try {
@@ -83,6 +84,37 @@ const deactivateServiceArea = async (id: string) => {
   return serviceArea;
 };
 
+const deleteServiceArea = async (id: string) => {
+  if (!mongoose.isValidObjectId(id)) {
+    throw new AppError("Invalid service area ID", 400);
+  }
+
+  const serviceArea = await ServiceArea.findById(id);
+
+  if (!serviceArea) {
+    throw new AppError("Service area not found", 404);
+  }
+
+  // Prevent deletion if collection requests reference this area.
+  const hasRequests = await CollectionRequest.exists({
+    serviceAreaId: id,
+  });
+
+  if (hasRequests) {
+    throw new AppError(
+      "This service area has collection request history. Deactivate it instead.",
+      409,
+    );
+  }
+
+  await ServiceArea.findByIdAndDelete(id);
+
+  return {
+    id,
+    message: "Service area deleted successfully.",
+  };
+};
+
 export default {
   createServiceArea,
   getActiveServiceAreas,
@@ -90,4 +122,5 @@ export default {
   getServiceAreaById,
   updateServiceArea,
   deactivateServiceArea,
+  deleteServiceArea,
 };

@@ -124,6 +124,26 @@ const deactivateServiceAreaController: RequestHandler = async (
   }
 };
 
+const deleteServiceAreaController: RequestHandler = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    if (typeof id !== "string") {
+      throw new Error("Invalid service area ID");
+    }
+
+    const result = await serviceAreaService.deleteServiceArea(id);
+
+    res.status(200).json({
+      success: true,
+      message: result.message,
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export default {
   createServiceAreaController,
   getActiveServiceAreasController,
@@ -131,4 +151,5 @@ export default {
   getServiceAreaByIdController,
   updateServiceAreaController,
   deactivateServiceAreaController,
+  deleteServiceAreaController,
 };

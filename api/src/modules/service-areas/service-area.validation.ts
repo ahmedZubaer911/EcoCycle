@@ -4,6 +4,7 @@ export const createServiceAreaSchema = z.object({
   name: z.string().trim().min(2).max(100),
   city: z.string().trim().min(2).max(100),
   district: z.string().trim().min(2).max(100),
+  description: z.string().trim().min(5).max(300),
   postalCode: z.string().trim().max(20).optional(),
 });
 
@@ -12,6 +13,7 @@ export const updateServiceAreaSchema = z
     name: z.string().trim().min(2).max(100).optional(),
     city: z.string().trim().min(2).max(100).optional(),
     district: z.string().trim().min(2).max(100).optional(),
+    description: z.string().trim().min(5).max(300).optional(),
     postalCode: z.string().trim().max(20).optional(),
     isActive: z.boolean().optional(),
   })

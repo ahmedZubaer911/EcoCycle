@@ -45,4 +45,11 @@ router.patch(
   serviceAreaController.deactivateServiceAreaController,
 );
 
+router.delete(
+  "/:id",
+  authMiddleware,
+  authorizeRoles(USER_ROLES.ADMIN),
+  serviceAreaController.deleteServiceAreaController,
+);
+
 export default router;

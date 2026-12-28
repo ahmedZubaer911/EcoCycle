@@ -4,6 +4,7 @@ export interface IServiceArea {
   name: string;
   city: string;
   district: string;
+  description: string;
   postalCode?: string;
   isActive: boolean;
 }
@@ -28,6 +29,13 @@ const serviceAreaSchema = new mongoose.Schema<IServiceArea>(
       required: true,
       trim: true,
       maxlength: 100,
+    },
+    description: {
+      type: String,
+      required: true,
+      trim: true,
+      minlength: 5,
+      maxlength: 300,
     },
     postalCode: {
       type: String,

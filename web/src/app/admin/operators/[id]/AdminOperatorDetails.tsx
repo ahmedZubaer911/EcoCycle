@@ -20,6 +20,7 @@ import {
 import DashboardLayout from "@/components/dashboard/shared/DashboardLayout";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 interface Operator {
   id: string;
@@ -215,11 +216,14 @@ export default function AdminOperatorDetails({
       }
 
       setIsEditing(false);
+      toast.success("Operator updated successfully!");
       setReloadKey((previous) => previous + 1);
     } catch (err) {
-      setEditError(
-        err instanceof Error ? err.message : "Something went wrong.",
-      );
+      const message =
+        err instanceof Error ? err.message : "Something went wrong.";
+
+      setEditError(message);
+      toast.error(message);
     } finally {
       setIsSaving(false);
     }

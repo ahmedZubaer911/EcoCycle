@@ -392,3 +392,30 @@ export const getActiveOperators = async () => {
     serviceAreaIds: operator.serviceAreaIds ?? [],
   }));
 };
+
+export const deleteServiceArea = async (id: string) => {
+  if (!mongoose.isValidObjectId(id)) {
+    throw new AppError("Invalid service area ID", 400);
+  }
+
+  const serviceArea = await ServiceArea.findById(id);
+
+  if (!serviceArea) {
+    throw new AppError("Service area not found", 404);
+  }
+
+  const hasRequests = await CollectionRequest.exists({
+    serviceAreaId: id,
+  });
+
+  if (hasRequests) {
+    throw new AppError(
+      "This service area has collection request history. Deactivate it instead.",
+      409,
+    );
+  }
+
+  await ServiceArea.findByIdAndDelete(id);
+
+  return { id, message: "Service area deleted successfully." };
+};
