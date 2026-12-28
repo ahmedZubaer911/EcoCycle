@@ -5,11 +5,13 @@ import { USER_ROLES } from "../../constants/roles.js";
 import {
   createOperatorController,
   getMyProfileController,
+  updateMyProfileController,
 } from "./user.controller.js";
 
 const router = Router();
 
 router.get("/me", authMiddleware, getMyProfileController);
+router.patch("/me", authMiddleware, updateMyProfileController);
 
 router.post(
   "/operators",
