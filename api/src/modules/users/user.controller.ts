@@ -1,6 +1,7 @@
 import type { RequestHandler } from "express";
 import { fromNodeHeaders } from "better-auth/node";
 import {
+  assignOperatorServiceAreasSchema,
   createOperatorSchema,
   updateProfileSchema,
 } from "./user.validation.js";
@@ -93,6 +94,116 @@ export const updateMyProfileController: RequestHandler = async (
       success: true,
       message: "Profile updated successfully",
       data: updatedProfile,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getOperatorsController: RequestHandler = async (
+  req,
+  res,
+  next,
+) => {
+  try {
+    const search = typeof req.query.search === "string" ? req.query.search : "";
+
+    const statusParam =
+      typeof req.query.status === "string" ? req.query.status : "ALL";
+
+    const allowedStatuses = ["ALL", "ACTIVE", "INACTIVE"] as const;
+
+    if (
+      !allowedStatuses.includes(statusParam as (typeof allowedStatuses)[number])
+    ) {
+      throw new AppError("Invalid Operator status filter.", 400);
+    }
+
+    const operators = await userService.getOperators(
+      search,
+      statusParam as (typeof allowedStatuses)[number],
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Operators retrieved successfully.",
+      results: operators.length,
+      data: operators,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateOperatorStatusController: RequestHandler = async (
+  req,
+  res,
+  next,
+) => {
+  try {
+    const { isActive } = req.body;
+
+    if (typeof isActive !== "boolean") {
+      throw new AppError("isActive must be a boolean value.", 400);
+    }
+
+    const operator = await userService.updateOperatorStatus(
+      String(req.params.id),
+      isActive,
+    );
+
+    res.status(200).json({
+      success: true,
+      message: `Operator ${isActive ? "activated" : "deactivated"} successfully.`,
+      data: operator,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const assignOperatorServiceAreasController: RequestHandler = async (
+  req,
+  res,
+  next,
+) => {
+  try {
+    const validation = assignOperatorServiceAreasSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      throw new AppError(
+        validation.error.issues.map((issue) => issue.message).join(", "),
+        400,
+      );
+    }
+
+    const operator = await userService.assignOperatorServiceAreas(
+      String(req.params.id),
+      validation.data,
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Operator service areas updated successfully.",
+      data: operator,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteOperatorController: RequestHandler = async (
+  req,
+  res,
+  next,
+) => {
+  try {
+    const operator = await userService.deleteOperator(String(req.params.id));
+
+    res.status(200).json({
+      success: true,
+      message: "Operator deleted successfully.",
+      data: operator,
     });
   } catch (error) {
     next(error);

@@ -44,6 +44,18 @@ export const auth = betterAuth({
         required: false,
         input: true,
       },
+      isActive: {
+        type: "boolean",
+        required: false,
+        defaultValue: true,
+        input: false,
+      },
+      serviceAreaIds: {
+        type: "string[]",
+        required: false,
+        defaultValue: [],
+        input: false,
+      },
     },
   },
 

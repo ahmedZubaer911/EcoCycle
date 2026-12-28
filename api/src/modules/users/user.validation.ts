@@ -44,3 +44,17 @@ export type CustomerRegistrationInput = z.infer<
 export type CreateOperatorInput = z.infer<typeof createOperatorSchema>;
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+
+export const assignOperatorServiceAreasSchema = z.object({
+  serviceAreaIds: z
+    .array(z.string().regex(/^[a-f\d]{24}$/i, "Invalid Service Area ID."))
+    .max(50, "You can assign a maximum of 50 service areas.")
+    .refine(
+      (ids) => new Set(ids).size === ids.length,
+      "Duplicate Service Area IDs are not allowed.",
+    ),
+});
+
+export type AssignOperatorServiceAreasInput = z.infer<
+  typeof assignOperatorServiceAreasSchema
+>;

@@ -43,6 +43,7 @@ const getActiveOperator = async (operatorId: string) => {
     _id: new mongoose.Types.ObjectId(operatorId),
     role: "OPERATOR",
     banned: { $ne: true },
+    isActive: { $ne: false },
   });
 
   if (!operator) {
@@ -370,26 +371,24 @@ export const reassignCollectionRequest = async (
 export const getActiveOperators = async () => {
   const operators = await authDatabase
     .collection("user")
-    .find(
-      {
-        role: "OPERATOR",
-        banned: { $ne: true },
-      },
-      {
-        projection: {
-          _id: 1,
-          name: 1,
-          email: 1,
-          phoneNumber: 1,
-        },
-      },
-    )
+    .find({
+      role: "OPERATOR",
+      banned: { $ne: true },
+      isActive: { $ne: false },
+    })
+    .project({
+      name: 1,
+      email: 1,
+      phoneNumber: 1,
+      serviceAreaIds: 1,
+    })
     .toArray();
 
   return operators.map((operator) => ({
     id: String(operator._id),
     name: operator.name,
     email: operator.email,
-    phoneNumber: operator.phoneNumber,
+    phoneNumber: operator.phoneNumber ?? "",
+    serviceAreaIds: operator.serviceAreaIds ?? [],
   }));
 };
