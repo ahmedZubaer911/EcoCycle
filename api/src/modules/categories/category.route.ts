@@ -12,6 +12,7 @@ import {
   getActiveCategoryByIdController,
   updateCategoryController,
   deactivateCategoryController,
+  deleteCategoryController,
 } from "./category.controller.js";
 
 const router = Router();
@@ -54,6 +55,13 @@ router.patch(
   authMiddleware,
   authorizeRoles(USER_ROLES.ADMIN),
   deactivateCategoryController,
+);
+
+router.delete(
+  "/:id",
+  authMiddleware,
+  authorizeRoles(USER_ROLES.ADMIN),
+  deleteCategoryController,
 );
 
 export default router;

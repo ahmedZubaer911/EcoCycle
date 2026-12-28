@@ -190,3 +190,27 @@ export const deactivateCategoryController: RequestHandler = async (
     next(error);
   }
 };
+
+// Delete category (Admin)
+export const deleteCategoryController: RequestHandler = async (
+  req,
+  res,
+  next,
+) => {
+  try {
+    const id = req.params.id;
+
+    if (typeof id !== "string") {
+      throw new AppError("Invalid category ID", 400);
+    }
+
+    const result = await categoryService.deleteCategory(id);
+
+    res.status(200).json({
+      success: true,
+      message: result.message,
+    });
+  } catch (error) {
+    next(error);
+  }
+};

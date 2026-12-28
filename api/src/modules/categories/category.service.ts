@@ -5,6 +5,7 @@ import type {
   UpdateCategoryInput,
 } from "./category.validation.js";
 import AppError from "../../utils/AppError.js";
+import CollectionRequest from "../collection-requests/collection-request.model.js";
 
 // Create a new category
 const createCategory = async (data: CreateCategoryInput) => {
@@ -85,6 +86,34 @@ const deactivateCategory = async (id: string) => {
   return updateCategory(id, { isActive: false });
 };
 
+// Permanently delete a category if it has no collection request history
+const deleteCategory = async (id: string) => {
+  if (!mongoose.isValidObjectId(id)) {
+    throw new AppError("Invalid category ID", 400);
+  }
+
+  const category = await Category.findById(id);
+
+  if (!category) {
+    throw new AppError("Category not found", 404);
+  }
+
+  const isUsed = await CollectionRequest.exists({
+    "categories.categoryId": id,
+  });
+
+  if (isUsed) {
+    throw new AppError(
+      "This category is already used in collection requests. Deactivate it instead.",
+      409,
+    );
+  }
+
+  await Category.findByIdAndDelete(id);
+
+  return { message: "Category deleted successfully" };
+};
+
 const categoryService = {
   createCategory,
   getActiveCategories,
@@ -93,6 +122,7 @@ const categoryService = {
   getActiveCategoryById,
   updateCategory,
   deactivateCategory,
+  deleteCategory,
 };
 
 export default categoryService;
