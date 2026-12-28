@@ -7,6 +7,7 @@ import {
   createOperatorController,
   deleteOperatorController,
   getMyProfileController,
+  getOperatorDetailsController,
   getOperatorsController,
   updateMyProfileController,
   updateOperatorStatusController,
@@ -23,6 +24,14 @@ router.get(
   authorizeRoles(USER_ROLES.ADMIN),
   getOperatorsController,
 );
+
+router.get(
+  "/operators/:id",
+  authMiddleware,
+  authorizeRoles(USER_ROLES.ADMIN),
+  getOperatorDetailsController,
+);
+
 router.post(
   "/operators",
   authMiddleware,

@@ -23,7 +23,10 @@ export const customerRegistrationSchema = userDetailsSchema.extend({
   password: passwordSchema,
 });
 
-export const createOperatorSchema = userDetailsSchema.extend({
+export const createOperatorSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  email: z.string().trim().email().toLowerCase(),
+  phoneNumber: z.string().trim().min(7).max(20),
   password: passwordSchema,
 });
 

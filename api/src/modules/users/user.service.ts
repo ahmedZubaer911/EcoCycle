@@ -9,7 +9,7 @@ import type { AssignOperatorServiceAreasInput } from "./user.validation.js";
 import CollectionRequest from "../collection-requests/collection-request.model.js";
 
 const createOperator = async (input: CreateOperatorInput, headers: Headers) => {
-  const { name, email, password, phoneNumber, address } = input;
+  const { name, email, password, phoneNumber } = input;
 
   const result = await auth.api.createUser({
     body: {
@@ -19,7 +19,6 @@ const createOperator = async (input: CreateOperatorInput, headers: Headers) => {
       role: "OPERATOR",
       data: {
         phoneNumber,
-        address,
         isActive: true,
         serviceAreaIds: [],
       },
@@ -107,6 +106,125 @@ const getOperators = async (
     serviceAreaIds: operator.serviceAreaIds ?? [],
     createdAt: operator.createdAt,
   }));
+};
+
+const getOperatorDetails = async (operatorId: string) => {
+  if (!ObjectId.isValid(operatorId)) {
+    throw new AppError("Invalid Operator ID.", 400);
+  }
+
+  const operatorObjectId = new ObjectId(operatorId);
+  const usersCollection = authDatabase.collection("user");
+
+  // Find the Operator account.
+  const operator = await usersCollection.findOne({
+    _id: operatorObjectId,
+    role: "OPERATOR",
+  });
+
+  if (!operator) {
+    throw new AppError("Operator not found.", 404);
+  }
+
+  const serviceAreaIds: string[] = operator.serviceAreaIds ?? [];
+
+  // Fetch assigned service areas.
+  const serviceAreas = serviceAreaIds.length
+    ? await ServiceArea.find({
+        _id: {
+          $in: serviceAreaIds
+            .filter((id) => ObjectId.isValid(id))
+            .map((id) => new ObjectId(id)),
+        },
+      })
+        .select("name city district isActive")
+        .lean()
+    : [];
+
+  // Common filter for this Operator's requests.
+  const requestFilter = {
+    assignedOperatorId: operatorId,
+  };
+
+  // Fetch statistics and recent requests from MongoDB.
+  const [
+    totalAssignedRequests,
+    completedRequests,
+    pendingRequests,
+    wasteStatistics,
+    recentRequests,
+  ] = await Promise.all([
+    CollectionRequest.countDocuments(requestFilter),
+
+    CollectionRequest.countDocuments({
+      ...requestFilter,
+      status: "COMPLETED",
+    }),
+
+    CollectionRequest.countDocuments({
+      ...requestFilter,
+      status: { $in: ["APPROVED", "SCHEDULED"] },
+    }),
+
+    CollectionRequest.aggregate([
+      { $match: requestFilter },
+      { $unwind: "$categories" },
+      {
+        $group: {
+          _id: null,
+          totalWasteCollected: {
+            $sum: { $ifNull: ["$categories.actualWeight", 0] },
+          },
+          totalRecycledWaste: {
+            $sum: { $ifNull: ["$categories.recyclableWeight", 0] },
+          },
+        },
+      },
+    ]),
+
+    CollectionRequest.find(requestFilter)
+      .select(
+        "requestNumber customerName status paymentStatus categories preferredDate scheduledDate collectionDate pickupAddress city createdAt",
+      )
+      .sort({ createdAt: -1 })
+      .limit(5)
+      .lean(),
+  ]);
+
+  const wasteStats = wasteStatistics[0] ?? {
+    totalWasteCollected: 0,
+    totalRecycledWaste: 0,
+  };
+
+  return {
+    operator: {
+      id: String(operator._id),
+      name: operator.name,
+      email: operator.email,
+      phoneNumber: operator.phoneNumber ?? "",
+      isActive: operator.isActive !== false,
+      serviceAreaIds,
+      createdAt: operator.createdAt,
+    },
+
+    serviceAreas: serviceAreas.map((area) => ({
+      id: String(area._id),
+      name: area.name,
+      city: area.city,
+      district: area.district,
+      isActive: area.isActive,
+    })),
+
+    statistics: {
+      totalAssignedRequests,
+      completedRequests,
+      pendingRequests,
+      totalWasteCollected: wasteStats.totalWasteCollected,
+      totalRecycledWaste: wasteStats.totalRecycledWaste,
+    },
+
+    recentRequests,
+  };
 };
 
 const updateOperatorStatus = async (operatorId: string, isActive: boolean) => {
@@ -238,6 +356,7 @@ export default {
   getMyProfile,
   updateMyProfile,
   getOperators,
+  getOperatorDetails,
   updateOperatorStatus,
   assignOperatorServiceAreas,
   deleteOperator,

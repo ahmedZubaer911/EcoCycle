@@ -44,6 +44,16 @@ export default function AdminOperatorsPage() {
   const [success, setSuccess] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
 
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    phoneNumber: "",
+    password: "",
+  });
+
   const fetchOperators = useCallback(
     async (signal: AbortSignal) => {
       try {
@@ -131,6 +141,57 @@ export default function AdminOperatorsPage() {
     return () => controller.abort();
   }, [isPending, session, user?.role, router, fetchOperators, reloadKey]);
 
+  const handleCreateOperator = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => {
+    event.preventDefault();
+
+    try {
+      setIsCreating(true);
+      setError("");
+      setSuccess("");
+
+      const { data: tokenData, error: tokenError } = await authClient.token();
+
+      if (tokenError || !tokenData?.token) {
+        throw new Error("Authentication token is unavailable.");
+      }
+
+      const response = await fetch(`${API_URL}/api/users/operators`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${tokenData.token}`,
+        },
+        credentials: "include",
+        body: JSON.stringify(formData),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Failed to create Operator.");
+      }
+
+      setSuccess("Operator account created successfully.");
+
+      setFormData({
+        name: "",
+        email: "",
+        phoneNumber: "",
+        password: "",
+      });
+
+      setShowCreateForm(false);
+      setIsLoading(true);
+      setReloadKey((previous) => previous + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
   const handleRefresh = () => {
     setIsLoading(true);
     setSuccess("");
@@ -178,6 +239,7 @@ export default function AdminOperatorsPage() {
 
             <button
               type="button"
+              onClick={() => setShowCreateForm(true)}
               className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700"
             >
               <UserPlus size={16} />
@@ -202,6 +264,129 @@ export default function AdminOperatorsPage() {
         {success && (
           <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-700 dark:border-green-900 dark:bg-green-950/30 dark:text-green-300">
             {success}
+          </div>
+        )}
+
+        {showCreateForm && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+            <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
+              <div className="mb-6">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+                  Create New Operator
+                </h2>
+                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                  Enter the Operator&apos;s account information.
+                </p>
+              </div>
+
+              <form onSubmit={handleCreateOperator} className="space-y-4">
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Full Name
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.name}
+                    onChange={(event) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        name: event.target.value,
+                      }))
+                    }
+                    required
+                    minLength={2}
+                    maxLength={100}
+                    placeholder="Enter full name"
+                    className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-gray-900 outline-none focus:border-green-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    value={formData.email}
+                    onChange={(event) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        email: event.target.value,
+                      }))
+                    }
+                    required
+                    placeholder="operator@example.com"
+                    className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-gray-900 outline-none focus:border-green-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Phone Number
+                  </label>
+                  <input
+                    type="tel"
+                    value={formData.phoneNumber}
+                    onChange={(event) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        phoneNumber: event.target.value,
+                      }))
+                    }
+                    required
+                    minLength={7}
+                    maxLength={20}
+                    placeholder="Enter phone number"
+                    className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-gray-900 outline-none focus:border-green-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Temporary Password
+                  </label>
+                  <input
+                    type="password"
+                    value={formData.password}
+                    onChange={(event) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        password: event.target.value,
+                      }))
+                    }
+                    required
+                    minLength={8}
+                    placeholder="Enter temporary password"
+                    className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-gray-900 outline-none focus:border-green-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                  />
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    Must satisfy the password security requirements.
+                  </p>
+                </div>
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowCreateForm(false)}
+                    disabled={isCreating}
+                    className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="submit"
+                    disabled={isCreating}
+                    className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isCreating && (
+                      <Loader2 size={16} className="animate-spin" />
+                    )}
+                    {isCreating ? "Creating..." : "Create Operator"}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         )}
 
@@ -267,14 +452,33 @@ export default function AdminOperatorsPage() {
           ) : (
             <div className="divide-y divide-gray-100 dark:divide-gray-800">
               {operators.map((operator) => (
-                <div key={operator.id} className="p-4">
-                  <p className="font-semibold text-gray-900 dark:text-white">
-                    {operator.name}
-                  </p>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    {operator.email}
-                  </p>
-                </div>
+                <button
+                  key={operator.id}
+                  type="button"
+                  onClick={() => router.push(`/admin/operators/${operator.id}`)}
+                  className="flex w-full items-center justify-between p-4 text-left transition hover:bg-gray-50 dark:hover:bg-gray-800/60"
+                >
+                  <div>
+                    <p className="font-semibold text-gray-900 dark:text-white">
+                      {operator.name}
+                    </p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                      {operator.email}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={`rounded-full px-3 py-1 text-sm font-medium ${
+                        operator.isActive
+                          ? "bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300"
+                          : "bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300"
+                      }`}
+                    >
+                      {operator.isActive ? "Active" : "Inactive"}
+                    </span>
+                  </div>
+                </button>
               ))}
             </div>
           )}

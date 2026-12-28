@@ -135,6 +135,26 @@ export const getOperatorsController: RequestHandler = async (
   }
 };
 
+export const getOperatorDetailsController: RequestHandler = async (
+  req,
+  res,
+  next,
+) => {
+  try {
+    const operator = await userService.getOperatorDetails(
+      String(req.params.id),
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Operator details retrieved successfully.",
+      data: operator,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const updateOperatorStatusController: RequestHandler = async (
   req,
   res,
