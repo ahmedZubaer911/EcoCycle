@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import {
   FiArrowLeft,
   FiArrowRight,
@@ -22,9 +21,26 @@ interface WasteCategory {
   pricePerKg?: number;
 }
 
-export default function WasteCategoryDetailsPage() {
-  const params = useParams<{ id: string }>();
-  const categoryId = params.id;
+export default function WasteCategoryDetailsContent({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const [categoryId, setCategoryId] = useState("");
+
+  useEffect(() => {
+    let isMounted = true;
+
+    params.then(({ id }) => {
+      if (isMounted) {
+        setCategoryId(id);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [params]);
 
   const [category, setCategory] = useState<WasteCategory | null>(null);
   const [loading, setLoading] = useState(true);
@@ -35,6 +51,7 @@ export default function WasteCategoryDetailsPage() {
   );
 
   useEffect(() => {
+    if (!categoryId) return;
     const controller = new AbortController();
 
     const fetchCategory = async () => {
@@ -98,6 +115,7 @@ export default function WasteCategoryDetailsPage() {
   }, [categoryId, retry]);
 
   useEffect(() => {
+    if (!categoryId) return;
     const controller = new AbortController();
 
     const fetchRelatedCategories = async () => {
