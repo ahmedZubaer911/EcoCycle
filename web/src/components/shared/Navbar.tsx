@@ -186,7 +186,11 @@ export default function Navbar() {
 
               {isProfileOpen && (
                 <div className="absolute right-0 top-full mt-3 w-60 rounded-xl border border-border bg-background p-2 shadow-xl">
-                  <div className="border-b border-border px-3 py-3">
+                  <Link
+                    href="/profile"
+                    onClick={closeMenus}
+                    className="block rounded-lg border-b border-border px-3 py-3 transition hover:bg-green-50 dark:hover:bg-green-950"
+                  >
                     <p className="truncate font-semibold">{user.name}</p>
                     <p className="truncate text-sm text-foreground/60">
                       {user.email}
@@ -194,7 +198,7 @@ export default function Navbar() {
                     <p className="mt-1 text-xs font-semibold uppercase text-green-600">
                       {user.role || "User"}
                     </p>
-                  </div>
+                  </Link>
 
                   {dashboardLink && (
                     <Link
@@ -267,7 +271,11 @@ export default function Navbar() {
           <div className="flex flex-col gap-5">
             {/* User Profile - Top of Mobile Menu */}
             {user && !isPending && (
-              <div className="flex items-center gap-3 border-b border-border pb-4">
+              <Link
+                href="/profile"
+                onClick={closeMenus}
+                className="flex items-center gap-3 border-b border-border pb-4 transition hover:text-green-600"
+              >
                 {user.image ? (
                   <Image
                     src={user.image}
@@ -285,10 +293,13 @@ export default function Navbar() {
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{user.name}</p>
                   <p className="truncate text-sm text-foreground/60">
+                    {user.email}
+                  </p>
+                  <p className="truncate text-xs font-semibold uppercase text-green-600">
                     {user.role || "User"}
                   </p>
                 </div>
-              </div>
+              </Link>
             )}
             {navLinks.map((link) => (
               <Link
