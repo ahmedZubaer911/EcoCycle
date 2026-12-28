@@ -105,7 +105,7 @@ export default function AdminRequestsPage() {
   const { data: session, isPending } = authClient.useSession();
 
   const user = session?.user as
-    | (typeof session.user & { role?: string })
+    | (NonNullable<typeof session>["user"] & { role?: string })
     | undefined;
 
   const [requests, setRequests] = useState<CollectionRequest[]>([]);
@@ -219,24 +219,30 @@ export default function AdminRequestsPage() {
       return;
     }
 
+    // Only Admin can access this page
     if (user?.role !== "ADMIN") {
-      if (user?.role === "OPERATOR") {
-        router.replace("/operator/dashboard");
-      } else if (user?.role === "CUSTOMER") {
-        router.replace("/dashboard");
-      }
+      router.replace(
+        user?.role === "OPERATOR"
+          ? "/operator/dashboard"
+          : user?.role === "CUSTOMER"
+            ? "/dashboard"
+            : "/login",
+      );
       return;
     }
 
     const controller = new AbortController();
 
-    Promise.resolve().then(() => {
+    const timeoutId = setTimeout(() => {
       if (!controller.signal.aborted) {
         void fetchData(controller.signal);
       }
-    });
+    }, 0);
 
-    return () => controller.abort();
+    return () => {
+      clearTimeout(timeoutId);
+      controller.abort();
+    };
   }, [isPending, session, user?.role, router, fetchData, reloadKey]);
 
   const handleSearch = () => {
