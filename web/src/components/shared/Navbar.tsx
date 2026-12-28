@@ -17,9 +17,31 @@ const navLinks = [
 ];
 
 const dashboardRoutes: Record<string, string> = {
-  ADMIN: "/admin",
-  OPERATOR: "/operator",
-  CUSTOMER: "/customer",
+  ADMIN: "/admin/dashboard",
+  OPERATOR: "/operator/dashboard",
+  CUSTOMER: "/dashboard",
+};
+
+// Same links as DashboardSidebar, including Overview.
+const dashboardNavigation: Record<string, { label: string; href: string }[]> = {
+  CUSTOMER: [
+    { label: "Overview", href: "/dashboard" },
+    { label: "Request Pickup", href: "/dashboard/request-pickup" },
+    { label: "My Requests", href: "/dashboard/requests" },
+    { label: "Payments", href: "/dashboard/payments" },
+  ],
+  OPERATOR: [
+    { label: "Overview", href: "/operator/dashboard" },
+    { label: "Assigned Requests", href: "/operator/requests" },
+    { label: "Recycling", href: "/operator/recycling" },
+  ],
+  ADMIN: [
+    { label: "Overview", href: "/admin/dashboard" },
+    { label: "Collection Requests", href: "/admin/requests" },
+    { label: "Categories", href: "/admin/categories" },
+    { label: "Operators", href: "/admin/operators" },
+    { label: "Service Areas", href: "/admin/areas" },
+  ],
 };
 
 export default function Navbar() {
@@ -41,6 +63,10 @@ export default function Navbar() {
     | undefined;
 
   const dashboardLink = user?.role ? dashboardRoutes[user.role] : undefined;
+
+  const roleDashboardLinks = user?.role
+    ? dashboardNavigation[user.role] || []
+    : [];
 
   // Load saved theme
   useEffect(() => {
@@ -123,7 +149,7 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop Links */}
-        <div className="hidden items-center gap-8 md:flex">
+        <div className="hidden items-center gap-8 lg:flex">
           {navLinks.map((link) => (
             <Link
               key={link.name}
@@ -137,7 +163,7 @@ export default function Navbar() {
         </div>
 
         {/* Desktop Actions */}
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-3 lg:flex">
           {/* Theme Toggle */}
           <button
             type="button"
@@ -241,8 +267,8 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Mobile Actions */}
-        <div className="flex items-center gap-3 md:hidden">
+        {/* Tablet and Mobile Actions */}
+        <div className="flex items-center gap-3 lg:hidden">
           <button
             type="button"
             onClick={toggleTheme}
@@ -265,11 +291,11 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Menu */}
+      {/* Tablet and Mobile Menu */}
       {isMenuOpen && (
-        <div className="border-t border-border bg-background px-6 py-5 md:hidden">
+        <div className="border-t border-border bg-background px-6 py-5 lg:hidden">
           <div className="flex flex-col gap-5">
-            {/* User Profile - Top of Mobile Menu */}
+            {/* User Profile */}
             {user && !isPending && (
               <Link
                 href="/profile"
@@ -301,6 +327,8 @@ export default function Navbar() {
                 </div>
               </Link>
             )}
+
+            {/* Public Navigation */}
             {navLinks.map((link) => (
               <Link
                 key={link.name}
@@ -318,21 +346,32 @@ export default function Navbar() {
               <div className="h-10 animate-pulse rounded-lg bg-gray-200 dark:bg-gray-800" />
             ) : user ? (
               <>
-                {dashboardLink && (
-                  <Link
-                    href={dashboardLink}
-                    onClick={closeMenus}
-                    className="font-medium text-green-700 dark:text-green-400"
-                  >
-                    My Dashboard
-                  </Link>
-                )}
+                {/* Role-specific Dashboard Navigation */}
+                <div className="flex flex-col gap-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-foreground/50">
+                    Dashboard Navigation
+                  </p>
 
+                  {roleDashboardLinks.map((link) => (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={closeMenus}
+                      className="font-medium text-foreground/70 transition hover:text-green-600"
+                    >
+                      {link.label}
+                    </Link>
+                  ))}
+                </div>
+
+                <hr className="border-border" />
+
+                {/* Logout */}
                 <button
                   type="button"
                   onClick={handleLogout}
                   disabled={isLoggingOut}
-                  className="flex items-center gap-2 text-left font-medium text-red-600 hover:bg-red-200 disabled:opacity-50 dark:hover:bg-red-950 rounded w-21 pl-1"
+                  className="flex items-center gap-2 rounded px-1 text-left font-medium text-red-600 transition hover:text-red-700 disabled:opacity-50 dark:hover:text-red-400"
                 >
                   <FiLogOut />
                   {isLoggingOut ? "Logging out..." : "Logout"}
