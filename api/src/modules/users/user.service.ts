@@ -21,6 +21,19 @@ const createOperator = async (input: CreateOperatorInput, headers: Headers) => {
   return result;
 };
 
+const getMyProfile = async (headers: Headers) => {
+  const session = await auth.api.getSession({
+    headers,
+  });
+
+  if (!session) {
+    throw new Error("User session not found");
+  }
+
+  return session.user;
+};
+
 export default {
   createOperator,
+  getMyProfile,
 };

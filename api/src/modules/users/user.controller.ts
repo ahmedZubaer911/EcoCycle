@@ -35,3 +35,28 @@ export const createOperatorController: RequestHandler = async (
     next(error);
   }
 };
+
+export const getMyProfileController: RequestHandler = async (
+  req,
+  res,
+  next,
+) => {
+  try {
+    const headers = fromNodeHeaders(req.headers);
+
+    const user = await userService.getMyProfile(headers);
+
+    if (!user) {
+      next(new AppError("Authentication required", 401));
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Profile retrieved successfully",
+      data: user,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
