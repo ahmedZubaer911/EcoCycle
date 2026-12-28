@@ -11,6 +11,8 @@ const envSchema = z.object({
   DB_NAME: z.string().min(1, "Database name is required"),
   BETTER_AUTH_SECRET: z.string().min(32),
   BETTER_AUTH_URL: z.string().url(),
+  GOOGLE_CLIENT_ID: z.string().min(1, "Google Client ID is required"),
+  GOOGLE_CLIENT_SECRET: z.string().min(1, "Google Client Secret is required"),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

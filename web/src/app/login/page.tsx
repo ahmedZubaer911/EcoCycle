@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { toast } from "sonner";
 import { Eye, EyeOff, Recycle } from "lucide-react";
+import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 
 const ROLE_REDIRECTS: Record<string, string> = {
   ADMIN: "/admin",
@@ -144,6 +145,14 @@ export default function LoginPage() {
               {isLoading ? "Signing In..." : "Sign In"}
             </button>
           </form>
+
+          <div className="my-6 flex items-center gap-4">
+            <div className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
+            <span className="text-sm text-gray-500">OR</span>
+            <div className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
+          </div>
+
+          <GoogleSignInButton />
 
           <p className="mt-6 text-center text-sm text-gray-600 dark:text-gray-400">
             Don&apos;t have an account?{" "}
