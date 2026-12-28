@@ -1,5 +1,5 @@
 import { auth } from "../../config/auth.js";
-import type { CreateOperatorInput } from "./user.validation.js";
+import type { CreateOperatorInput, UpdateOperatorInput } from "./user.validation.js";
 import type { UpdateProfileInput } from "./user.validation.js";
 import { authDatabase } from "../../config/auth-db.js";
 import { ObjectId } from "mongodb";
@@ -227,6 +227,40 @@ const getOperatorDetails = async (operatorId: string) => {
   };
 };
 
+const updateOperator = async (
+  operatorId: string,
+  input: UpdateOperatorInput,
+) => {
+  if (!ObjectId.isValid(operatorId)) {
+    throw new AppError("Invalid Operator ID.", 400);
+  }
+
+  const usersCollection = authDatabase.collection("user");
+  const operatorObjectId = new ObjectId(operatorId);
+
+  const operator = await usersCollection.findOne({
+    _id: operatorObjectId,
+    role: "OPERATOR",
+  });
+
+  if (!operator) {
+    throw new AppError("Operator not found.", 404);
+  }
+
+  await usersCollection.updateOne(
+    { _id: operatorObjectId, role: "OPERATOR" },
+    { $set: input },
+  );
+
+  return {
+    id: operatorId,
+    name: input.name ?? operator.name,
+    email: operator.email,
+    phoneNumber: input.phoneNumber ?? operator.phoneNumber ?? "",
+    address: input.address ?? operator.address ?? "",
+  };
+};
+
 const updateOperatorStatus = async (operatorId: string, isActive: boolean) => {
   if (!ObjectId.isValid(operatorId)) {
     throw new AppError("Invalid Operator ID.", 400);
@@ -360,4 +394,5 @@ export default {
   updateOperatorStatus,
   assignOperatorServiceAreas,
   deleteOperator,
+  updateOperator,
 };

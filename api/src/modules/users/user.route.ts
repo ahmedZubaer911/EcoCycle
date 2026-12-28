@@ -10,6 +10,7 @@ import {
   getOperatorDetailsController,
   getOperatorsController,
   updateMyProfileController,
+  updateOperatorController,
   updateOperatorStatusController,
 } from "./user.controller.js";
 
@@ -37,6 +38,13 @@ router.post(
   authMiddleware,
   authorizeRoles(USER_ROLES.ADMIN),
   createOperatorController,
+);
+
+router.patch(
+  "/operators/:id",
+  authMiddleware,
+  authorizeRoles(USER_ROLES.ADMIN),
+  updateOperatorController,
 );
 
 router.patch(

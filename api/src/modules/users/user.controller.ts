@@ -3,6 +3,7 @@ import { fromNodeHeaders } from "better-auth/node";
 import {
   assignOperatorServiceAreasSchema,
   createOperatorSchema,
+  updateOperatorSchema,
   updateProfileSchema,
 } from "./user.validation.js";
 import userService from "./user.service.js";
@@ -223,6 +224,29 @@ export const deleteOperatorController: RequestHandler = async (
     res.status(200).json({
       success: true,
       message: "Operator deleted successfully.",
+      data: operator,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateOperatorController: RequestHandler = async (
+  req,
+  res,
+  next,
+) => {
+  try {
+    const input = updateOperatorSchema.parse(req.body);
+
+    const operator = await userService.updateOperator(
+      String(req.params.id),
+      input,
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Operator updated successfully.",
       data: operator,
     });
   } catch (error) {

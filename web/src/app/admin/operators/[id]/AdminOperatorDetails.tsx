@@ -122,6 +122,14 @@ export default function AdminOperatorDetails({
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
 
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [editForm, setEditForm] = useState({
+    name: "",
+    phoneNumber: "",
+  });
+  const [editError, setEditError] = useState("");
+
   const fetchDetails = useCallback(
     async (signal: AbortSignal) => {
       try {
@@ -171,6 +179,51 @@ export default function AdminOperatorDetails({
     },
     [operatorId],
   );
+
+  const handleUpdateOperator = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => {
+    event.preventDefault();
+
+    try {
+      setIsSaving(true);
+      setEditError("");
+
+      const { data: tokenData, error: tokenError } = await authClient.token();
+
+      if (tokenError || !tokenData?.token) {
+        throw new Error("Unable to retrieve authentication token.");
+      }
+
+      const response = await fetch(
+        `${API_URL}/api/users/operators/${operatorId}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${tokenData.token}`,
+          },
+          credentials: "include",
+          body: JSON.stringify(editForm),
+        },
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Failed to update Operator.");
+      }
+
+      setIsEditing(false);
+      setReloadKey((previous) => previous + 1);
+    } catch (err) {
+      setEditError(
+        err instanceof Error ? err.message : "Something went wrong.",
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   useEffect(() => {
     if (isPending) return;
@@ -270,14 +323,31 @@ export default function AdminOperatorDetails({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setReloadKey((previous) => previous + 1)}
-                  className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
-                >
-                  <RefreshCw size={16} />
-                  Refresh
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditForm({
+                        name: details.operator.name,
+                        phoneNumber: details.operator.phoneNumber || "",
+                      });
+                      setEditError("");
+                      setIsEditing(true);
+                    }}
+                    className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700"
+                  >
+                    Edit Operator
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setReloadKey((previous) => previous + 1)}
+                    className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+                  >
+                    <RefreshCw size={16} />
+                    Refresh
+                  </button>
+                </div>
               </div>
 
               <div className="mt-6 grid gap-4 border-t border-gray-100 pt-5 dark:border-gray-800 sm:grid-cols-2">
@@ -318,6 +388,84 @@ export default function AdminOperatorDetails({
                 </div>
               </div>
             </section>
+            {isEditing && (
+              <form
+                onSubmit={handleUpdateOperator}
+                className="mt-6 space-y-4 border-t border-gray-100 pt-5 dark:border-gray-800"
+              >
+                <h3 className="text-lg font-bold text-gray-900 dark:text-white">
+                  Edit Operator Information
+                </h3>
+
+                {editError && (
+                  <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600 dark:bg-red-950/30 dark:text-red-300">
+                    {editError}
+                  </p>
+                )}
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Full Name
+                    </label>
+                    <input
+                      required
+                      minLength={2}
+                      maxLength={100}
+                      value={editForm.name}
+                      onChange={(event) =>
+                        setEditForm((previous) => ({
+                          ...previous,
+                          name: event.target.value,
+                        }))
+                      }
+                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-green-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Phone Number
+                    </label>
+                    <input
+                      required
+                      minLength={7}
+                      maxLength={20}
+                      value={editForm.phoneNumber}
+                      onChange={(event) =>
+                        setEditForm((previous) => ({
+                          ...previous,
+                          phoneNumber: event.target.value,
+                        }))
+                      }
+                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-green-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex gap-3">
+                  <button
+                    type="submit"
+                    disabled={isSaving}
+                    className="rounded-lg bg-green-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:opacity-60"
+                  >
+                    {isSaving ? "Saving..." : "Save Changes"}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={isSaving}
+                    onClick={() => {
+                      setIsEditing(false);
+                      setEditError("");
+                    }}
+                    className="rounded-lg border border-gray-300 px-5 py-2 text-sm font-semibold text-gray-700 dark:border-gray-700 dark:text-gray-200"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
 
             {/* Statistics */}
             <section>

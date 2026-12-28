@@ -61,3 +61,15 @@ export const assignOperatorServiceAreasSchema = z.object({
 export type AssignOperatorServiceAreasInput = z.infer<
   typeof assignOperatorServiceAreasSchema
 >;
+
+export const updateOperatorSchema = z
+  .object({
+    name: z.string().trim().min(2).max(100).optional(),
+    phoneNumber: z.string().trim().min(7).max(20).optional(),
+    address: z.string().trim().min(5).max(300).optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one field is required.",
+  });
+
+export type UpdateOperatorInput = z.infer<typeof updateOperatorSchema>;
