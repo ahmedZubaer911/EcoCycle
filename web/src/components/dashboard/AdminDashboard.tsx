@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import {
   Users,
   UserRoundCog,
@@ -11,203 +12,530 @@ import {
   Recycle,
   Wallet,
   TrendingUp,
-  ChartPie,
+  RefreshCw,
+  AlertCircle,
 } from "lucide-react";
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+} from "recharts";
 
 import DashboardLayout from "@/components/dashboard/shared/DashboardLayout";
+import { authClient } from "@/lib/auth-client";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
+
+interface DashboardStats {
+  summary: {
+    totalCustomers: number;
+    totalOperators: number;
+    totalCollectionRequests: number;
+    pendingRequests: number;
+    scheduledPickups: number;
+    completedRequests: number;
+    totalWasteCollected: number;
+    totalRecycledWaste: number;
+    totalRevenue: number;
+  };
+  monthlyStats: {
+    year: number;
+    month: number;
+    requests: number;
+    revenue: number;
+  }[];
+  categoryDistribution: {
+    categoryName: string;
+    weight: number;
+  }[];
+  recyclingDistribution: {
+    recycled: number;
+    nonRecycled: number;
+  };
+  statusDistribution: {
+    status: string;
+    count: number;
+  }[];
+}
 
 const summaryCards = [
   {
     title: "Total Customers",
-    value: "—",
+    key: "totalCustomers",
     icon: Users,
     description: "Registered customers",
   },
   {
     title: "Total Operators",
-    value: "—",
+    key: "totalOperators",
     icon: UserRoundCog,
     description: "Active operators",
   },
   {
-    title: "Total Collection Requests",
-    value: "—",
+    title: "Collection Requests",
+    key: "totalCollectionRequests",
     icon: ClipboardList,
-    description: "All collection requests",
+    description: "All requests",
   },
   {
     title: "Pending Requests",
-    value: "—",
+    key: "pendingRequests",
     icon: Clock,
     description: "Awaiting approval",
   },
   {
     title: "Scheduled Pickups",
-    value: "—",
+    key: "scheduledPickups",
     icon: CalendarCheck,
-    description: "Upcoming collections",
+    description: "Scheduled collections",
   },
   {
     title: "Completed Requests",
-    value: "—",
+    key: "completedRequests",
     icon: CheckCircle2,
     description: "Successfully completed",
   },
   {
-    title: "Total Waste Collected",
-    value: "— kg",
+    title: "Waste Collected",
+    key: "totalWasteCollected",
     icon: Scale,
-    description: "Collected waste weight",
+    description: "Total collected weight",
+    suffix: " kg",
   },
   {
-    title: "Total Recycled Waste",
-    value: "— kg",
+    title: "Recycled Waste",
+    key: "totalRecycledWaste",
     icon: Recycle,
-    description: "Successfully recycled",
+    description: "Total recycled weight",
+    suffix: " kg",
   },
   {
     title: "Total Revenue",
-    value: "৳ —",
+    key: "totalRevenue",
     icon: Wallet,
-    description: "Total received payments",
+    description: "Revenue from paid requests",
+    prefix: "৳",
   },
-];
+] as const;
 
-const chartSections = [
-  {
-    title: "Monthly Requests & Revenue",
-    description: "Monthly collection requests and revenue trends.",
-    icon: TrendingUp,
-  },
-  {
-    title: "Waste Category Distribution",
-    description: "Distribution of collected waste by category.",
-    icon: ChartPie,
-  },
-  {
-    title: "Recycled vs Non-Recycled Waste",
-    description: "Comparison of recycled and non-recycled waste.",
-    icon: Recycle,
-  },
-  {
-    title: "Request Status Distribution",
-    description: "Overview of collection request statuses.",
-    icon: ClipboardList,
-  },
-];
+const STATUS_CHART_COLORS: Record<string, string> = {
+  REQUESTED: "#f59e0b",
+  APPROVED: "#2563eb",
+  SCHEDULED: "#6366f1",
+  COLLECTED: "#0891b2",
+  AWAITING_PAYMENT: "#f97316",
+  COMPLETED: "#16a34a",
+  REJECTED: "#dc2626",
+  CANCELLED: "#64748b",
+};
+
+const formatNumber = (value: number) =>
+  new Intl.NumberFormat("en-BD", {
+    maximumFractionDigits: 2,
+  }).format(value);
+
+const formatCurrency = (value: number) => `৳${formatNumber(value)}`;
+
+function EmptyState({ message }: { message: string }) {
+  return (
+    <div className="flex min-h-36 items-center justify-center rounded-xl border border-dashed border-gray-300 px-4 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
+      {message}
+    </div>
+  );
+}
 
 export default function AdminDashboard() {
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const fetchDashboard = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      setError("");
+
+      if (!API_URL) {
+        throw new Error("API URL is not configured.");
+      }
+
+      const tokenResult = await authClient.token();
+      const token = tokenResult.data?.token;
+
+      if (!token) {
+        throw new Error(
+          "Authentication token is unavailable. Please log in again.",
+        );
+      }
+
+      const response = await fetch(`${API_URL}/api/admin/dashboard`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        credentials: "include",
+        cache: "no-store",
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Failed to load dashboard statistics.",
+        );
+      }
+
+      setStats(result.data);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong while loading the dashboard.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        void fetchDashboard();
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchDashboard]);
+
+  const summary = stats?.summary;
+
   return (
     <DashboardLayout
       role="ADMIN"
-      title="Overview"
-      description="Monitor EcoCycle operations, collection requests, and platform performance."
+      title="Dashboard Overview"
+      description="Monitor EcoCycle's collection and recycling activities."
     >
-      {/* Welcome Section */}
-      <section className="mb-8">
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-          Welcome to Admin Dashboard!
-        </h2>
+      <div className="space-y-8">
+        {error && (
+          <div className="flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950/30 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3 text-sm text-red-700 dark:text-red-300">
+              <AlertCircle size={20} />
+              <span>{error}</span>
+            </div>
 
-        <p className="mt-2 text-gray-600 dark:text-gray-400">
-          Here&apos;s an overview of your EcoCycle platform activities.
-        </p>
-      </section>
+            <button
+              onClick={fetchDashboard}
+              className="flex items-center gap-2 self-start rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700 sm:self-auto"
+            >
+              <RefreshCw size={15} />
+              Retry
+            </button>
+          </div>
+        )}
 
-      {/* Summary Cards */}
-      <section>
-        <div className="mb-5">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-            Platform Overview
-          </h2>
+        {/* Summary Cards */}
+        <section>
+          <div className="mb-5 flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold">Platform Overview</h2>
+              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                Live statistics from the database
+              </p>
+            </div>
 
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Key statistics across the platform.
-          </p>
-        </div>
+            <button
+              onClick={fetchDashboard}
+              disabled={isLoading}
+              className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm transition hover:bg-gray-100 disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-800"
+            >
+              <RefreshCw
+                size={15}
+                className={isLoading ? "animate-spin" : ""}
+              />
+              Refresh
+            </button>
+          </div>
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {summaryCards.map((card) => {
-            const Icon = card.icon;
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {summaryCards.map((card) => {
+              const Icon = card.icon;
+              const value = summary?.[card.key];
 
-            return (
-              <div
-                key={card.title}
-                className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-colors duration-300 dark:border-gray-800 dark:bg-gray-950"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
-                      {card.title}
-                    </p>
-
-                    <p className="mt-3 text-3xl font-bold text-gray-900 dark:text-white">
-                      {card.value}
-                    </p>
-
-                    <p className="mt-2 text-xs text-gray-500 dark:text-gray-500">
-                      {card.description}
-                    </p>
+              return (
+                <div
+                  key={card.key}
+                  className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition-colors dark:border-gray-700 dark:bg-gray-800"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="rounded-lg bg-green-100 p-3 text-green-700 dark:bg-green-900/40 dark:text-green-400">
+                      <Icon size={22} />
+                    </div>
+                    <TrendingUp size={18} className="text-gray-400" />
                   </div>
 
-                  <div className="rounded-xl bg-emerald-100 p-3 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
-                    <Icon size={23} />
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+                  <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
+                    {card.title}
+                  </p>
 
-      {/* Analytics Charts */}
-      <section className="mt-10">
-        <div className="mb-5">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-            Platform Analytics
-          </h2>
+                  <p className="mt-1 text-2xl font-bold">
+                    {isLoading
+                      ? "..."
+                      : value === undefined
+                        ? "—"
+                        : `${"prefix" in card ? card.prefix : ""}${formatNumber(value)}${"suffix" in card ? card.suffix : ""}`}
+                  </p>
 
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Visual insights into collection and recycling activities.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          {chartSections.map((section) => {
-            const Icon = section.icon;
-
-            return (
-              <div
-                key={section.title}
-                className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-colors duration-300 dark:border-gray-800 dark:bg-gray-950"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="rounded-lg bg-emerald-100 p-2.5 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
-                    <Icon size={21} />
-                  </div>
-
-                  <div>
-                    <h3 className="font-semibold text-gray-900 dark:text-white">
-                      {section.title}
-                    </h3>
-
-                    <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                      {section.description}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-6 flex min-h-56 items-center justify-center rounded-xl border border-dashed border-gray-300 bg-gray-50 dark:border-gray-700 dark:bg-gray-900">
-                  <p className="px-4 text-center text-sm text-gray-400">
-                    Analytics will appear here when platform records are
-                    available.
+                  <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
+                    {card.description}
                   </p>
                 </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Monthly Performance */}
+        <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+          <div className="mb-6">
+            <h2 className="font-semibold">Monthly Performance</h2>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              Collection requests and revenue over the last six months
+            </p>
+          </div>
+
+          {isLoading ? (
+            <EmptyState message="Loading monthly statistics..." />
+          ) : !stats?.monthlyStats.length ? (
+            <EmptyState message="No monthly collection data available yet." />
+          ) : (
+            <div className="grid grid-cols-1 gap-8 xl:grid-cols-2">
+              <div>
+                <h3 className="mb-4 text-sm font-medium">
+                  Collection Requests
+                </h3>
+                <ResponsiveContainer width="100%" height={280}>
+                  <LineChart data={stats.monthlyStats}>
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="#9ca3af"
+                      opacity={0.25}
+                    />
+                    <XAxis
+                      dataKey="month"
+                      tickFormatter={(month, index) =>
+                        new Date(
+                          stats.monthlyStats[index].year,
+                          month - 1,
+                        ).toLocaleString("en", { month: "short" })
+                      }
+                      tick={{ fill: "#9ca3af", fontSize: 12 }}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      tick={{ fill: "#9ca3af", fontSize: 12 }}
+                    />
+                    <Tooltip />
+                    <Line
+                      type="monotone"
+                      dataKey="requests"
+                      name="Requests"
+                      stroke="#16a34a"
+                      strokeWidth={3}
+                      dot={{ r: 4 }}
+                      activeDot={{ r: 6 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
               </div>
-            );
-          })}
+
+              <div>
+                <h3 className="mb-4 text-sm font-medium">Monthly Revenue</h3>
+                <ResponsiveContainer width="100%" height={280}>
+                  <BarChart data={stats.monthlyStats}>
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="#9ca3af"
+                      opacity={0.25}
+                    />
+                    <XAxis
+                      dataKey="month"
+                      tickFormatter={(month, index) =>
+                        new Date(
+                          stats.monthlyStats[index].year,
+                          month - 1,
+                        ).toLocaleString("en", { month: "short" })
+                      }
+                      tick={{ fill: "#9ca3af", fontSize: 12 }}
+                    />
+                    <YAxis tick={{ fill: "#9ca3af", fontSize: 12 }} />
+                    <Tooltip
+                      formatter={(value) => formatCurrency(Number(value))}
+                    />
+                    <Bar
+                      dataKey="revenue"
+                      name="Revenue"
+                      fill="#2563eb"
+                      radius={[6, 6, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+        </section>
+
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+          {/* Category Distribution */}
+          <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+            <h2 className="font-semibold">Waste Category Distribution</h2>
+            <p className="mb-5 text-sm text-gray-500 dark:text-gray-400">
+              Collected waste weight by category
+            </p>
+
+            {isLoading ? (
+              <EmptyState message="Loading category statistics..." />
+            ) : !stats?.categoryDistribution.length ? (
+              <EmptyState message="No collected category data available yet." />
+            ) : (
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart
+                  data={stats.categoryDistribution}
+                  layout="vertical"
+                  margin={{ left: 12, right: 20 }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="#9ca3af"
+                    opacity={0.25}
+                  />
+                  <XAxis
+                    type="number"
+                    tick={{ fill: "#9ca3af", fontSize: 12 }}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="categoryName"
+                    width={100}
+                    tick={{ fill: "#9ca3af", fontSize: 12 }}
+                  />
+                  <Tooltip
+                    formatter={(value) => `${formatNumber(Number(value))} kg`}
+                  />
+                  <Bar
+                    dataKey="weight"
+                    name="Collected Weight"
+                    fill="#16a34a"
+                    radius={[0, 6, 6, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </section>
+
+          {/* Recycling Distribution */}
+          <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+            <h2 className="font-semibold">Recycling Overview</h2>
+            <p className="mb-5 text-sm text-gray-500 dark:text-gray-400">
+              Recycled vs. non-recycled waste
+            </p>
+
+            {isLoading ? (
+              <EmptyState message="Loading recycling statistics..." />
+            ) : !stats?.summary.totalWasteCollected ? (
+              <EmptyState message="No collected waste data available yet." />
+            ) : (
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={[
+                      {
+                        name: "Recycled",
+                        value: stats.recyclingDistribution.recycled,
+                      },
+                      {
+                        name: "Non-Recycled",
+                        value: stats.recyclingDistribution.nonRecycled,
+                      },
+                    ]}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={65}
+                    outerRadius={105}
+                    paddingAngle={4}
+                    label={({ name, percent }) =>
+                      `${name} ${((percent ?? 0) * 100).toFixed(1)}%`
+                    }
+                  >
+                    <Cell fill="#16a34a" />
+                    <Cell fill="#f97316" />
+                  </Pie>
+                  <Tooltip
+                    formatter={(value) => `${formatNumber(Number(value))} kg`}
+                  />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
+          </section>
         </div>
-      </section>
+
+        {/* Request Status Distribution */}
+        <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+          <h2 className="font-semibold">Request Status Distribution</h2>
+          <p className="mb-5 text-sm text-gray-500 dark:text-gray-400">
+            Current status of all collection requests
+          </p>
+
+          {isLoading ? (
+            <EmptyState message="Loading request status statistics..." />
+          ) : !stats?.statusDistribution.length ? (
+            <EmptyState message="No collection requests available yet." />
+          ) : (
+            <ResponsiveContainer width="100%" height={320}>
+              <PieChart>
+                <Pie
+                  data={stats.statusDistribution.map((item) => ({
+                    ...item,
+                    name: item.status.replaceAll("_", " "),
+                  }))}
+                  dataKey="count"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={110}
+                  label={({ name, percent }) =>
+                    `${name} ${((percent ?? 0) * 100).toFixed(1)}%`
+                  }
+                >
+                  {stats.statusDistribution.map((item) => (
+                    <Cell
+                      key={item.status}
+                      fill={STATUS_CHART_COLORS[item.status] ?? "#64748b"}
+                    />
+                  ))}
+                </Pie>
+                <Tooltip />
+                <Legend />
+              </PieChart>
+            </ResponsiveContainer>
+          )}
+        </section>
+      </div>
     </DashboardLayout>
   );
 }
