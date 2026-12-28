@@ -1,5 +1,5 @@
-import CustomerDashboard from "@/components/dashboard/CustomerDashboard";
+import Dashboard from "@/components/dashboard/Dashboard";
 
-export default function DashboardPage() {
-  return <CustomerDashboard />;
+export default function CustomerDashboardPage() {
+  return <Dashboard expectedRole="CUSTOMER" />;
 }
