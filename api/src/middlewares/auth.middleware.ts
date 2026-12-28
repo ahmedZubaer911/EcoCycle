@@ -41,6 +41,7 @@ const authMiddleware: RequestHandler = async (req, _res, next) => {
       role: payload.role as UserRole,
       claims: payload,
     };
+    console.log("JWT user ID:", req.authUser.id);
 
     next();
   } catch (error) {
