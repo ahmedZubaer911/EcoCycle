@@ -8,6 +8,7 @@ const envSchema = z.object({
     .default("development"),
   CLIENT_URL: z.string().url(),
   MONGODB_URI: z.string().min(1, "MongoDB URI is required"),
+  DB_NAME: z.string().min(1, "Database name is required"),
   BETTER_AUTH_SECRET: z.string().min(32),
   BETTER_AUTH_URL: z.string().url(),
 });
