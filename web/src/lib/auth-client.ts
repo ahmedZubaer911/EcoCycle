@@ -1,12 +1,22 @@
 import { createAuthClient } from "better-auth/react";
-import { jwtClient } from "better-auth/client/plugins";
+import { jwtClient, inferAdditionalFields } from "better-auth/client/plugins";
 
 export const authClient = createAuthClient({
   baseURL: process.env.NEXT_PUBLIC_API_URL,
-
   fetchOptions: {
     credentials: "include",
   },
-
-  plugins: [jwtClient()],
+  plugins: [
+    inferAdditionalFields({
+      user: {
+        phoneNumber: {
+          type: "string",
+        },
+        address: {
+          type: "string",
+        },
+      },
+    }),
+    jwtClient(),
+  ],
 });
